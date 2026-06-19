@@ -1,0 +1,1 @@
+"""Market movement detection pipeline."""

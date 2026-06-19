@@ -1,0 +1,282 @@
+from pathlib import Path
+
+content = """Exchange Radar - Betfair Market Intelligence Project
+
+Working Title:
+Exchange Radar
+
+One-Line Summary:
+A Betfair Exchange market scanner that collects odds data, detects unusual price movement, sends alerts, and paper-trades signals before any real betting is considered.
+
+Core Idea:
+We are not building a gambling bot first.
+
+We are building a data and alert system that watches Betfair Exchange markets and tells us when something interesting is happening.
+
+The system should:
+- Pull upcoming Betfair Exchange markets.
+- Record odds snapshots over time.
+- Detect steam, drift, volume spikes, and unusual market movement.
+- Send alerts when a market looks worth inspecting.
+- Paper-trade every alert using fake stakes.
+- Track whether alerts would have made or lost money.
+- Build a dataset that can later support smarter rules, backtesting, and possibly machine learning.
+
+Important Principle:
+No real-money automated betting until the system has proven itself through paper trading over hundreds or thousands of alerts.
+
+This starts as:
+- Scanner
+- Dashboard
+- Alert system
+- Paper trading lab
+
+Not as:
+- Live betting bot
+- Guaranteed profit system
+- AI prediction gimmick
+
+Why This Project Is Interesting:
+This is a strong project because it combines:
+- Python
+- Flask
+- APIs
+- Scheduled jobs
+- SQLite/Postgres
+- Data collection
+- Market analysis
+- Probability
+- Charts
+- Alerts
+- Paper trading
+- Future AI/ML potential
+
+It has a real feedback loop:
+Did the alerts make money in simulation, or not?
+
+MVP Goal:
+Build a simple local Flask app that connects to the Betfair API, collects market prices, stores snapshots, displays market movement, and sends alerts when predefined conditions are met.
+
+Initial Market Focus:
+Start with horse racing because:
+- Lots of events every day.
+- Plenty of pre-race odds movement.
+- Quick feedback loop.
+- Good for testing steam/drift alerts.
+
+Football can be added later because it is easier to understand but has fewer events and slower feedback.
+
+Version 1 Features:
+1. Betfair API connection
+   - Use Betfair delayed app key for development.
+   - Fetch upcoming markets.
+   - Fetch market books / odds.
+   - No real betting in v1.
+
+2. Market scanner
+   - Pull upcoming horse racing markets.
+   - Filter by start time.
+   - Filter by market type.
+   - Store market and runner details.
+
+3. Odds snapshot collector
+   - Save price snapshots every X minutes.
+   - Track best back price.
+   - Track best lay price.
+   - Track last traded price if available.
+   - Track total matched volume.
+   - Track timestamp.
+
+4. Movement detector
+   - Detect steam: odds shortening quickly.
+   - Detect drift: odds getting longer quickly.
+   - Detect volume spikes.
+   - Calculate implied probability movement.
+   - Ignore markets with poor liquidity or wide spreads.
+
+5. Dashboard
+   - Show upcoming markets.
+   - Show biggest steamers.
+   - Show biggest drifters.
+   - Show recent alerts.
+   - Show basic charts for price movement over time.
+
+6. Alert system
+   - Send alerts to Telegram first.
+   - Email can be added later.
+   - Alerts should say “inspect this market”, not “bet this”.
+
+7. Paper trading
+   - Every alert can create a fake trade.
+   - Track fake stake, entry price, exit price, outcome, and profit/loss.
+   - Build evidence about whether the alert rules are useful.
+
+Example Alert:
+STEAM ALERT
+
+Race: 15:20 Kempton
+Runner: Midnight Runner
+Price moved: 8.0 -> 5.5
+Implied probability: 12.5% -> 18.2%
+Move: +45.6% relative probability increase
+Market matched: £42,000
+Time to start: 22 minutes
+Signal: Strong late shortening
+Action: Inspect market
+
+Example First Alert Rule:
+Alert if:
+- Race starts within 60 minutes.
+- Runner odds are between 3.0 and 15.0.
+- Price has shortened by 15% or more.
+- Market matched volume is above a minimum threshold.
+- Back/lay spread is acceptable.
+- Movement is based on more than one snapshot.
+
+Suggested Tech Stack:
+- Python
+- Flask
+- SQLite first
+- Postgres later if needed
+- APScheduler for scheduled scanning
+- Betfair API client
+- Chart.js for graphs
+- Telegram bot for alerts
+- Simple HTML templates
+- Tailwind or Bootstrap for styling
+
+Possible Project Structure:
+exchange-radar/
+├── app.py
+├── config.py
+├── betfair_client.py
+├── database.py
+├── scanner.py
+├── movement_detector.py
+├── alerts.py
+├── paper_trader.py
+├── strategies.py
+├── templates/
+│   ├── dashboard.html
+│   ├── market.html
+│   ├── alerts.html
+│   └── paper_trades.html
+├── static/
+│   └── app.js
+└── data/
+    └── exchange_radar.sqlite
+
+Database Tables:
+markets
+- id
+- betfair_market_id
+- event_name
+- market_name
+- start_time
+- sport
+- status
+- created_at
+
+runners
+- id
+- market_id
+- betfair_selection_id
+- runner_name
+
+odds_snapshots
+- id
+- market_id
+- runner_id
+- best_back_price
+- best_lay_price
+- last_traded_price
+- total_matched
+- spread
+- implied_probability
+- seconds_to_start
+- created_at
+
+alerts
+- id
+- market_id
+- runner_id
+- alert_type
+- message
+- signal_strength
+- price_from
+- price_to
+- probability_from
+- probability_to
+- created_at
+
+paper_trades
+- id
+- alert_id
+- market_id
+- runner_id
+- side
+- fake_stake
+- entry_price
+- exit_price
+- result
+- profit_loss
+- opened_at
+- closed_at
+
+Future Features:
+- Historical backtesting.
+- Strategy builder.
+- Alert scoring.
+- Result settlement.
+- Out-of-sample testing.
+- Multi-sport support.
+- Football team-news movement alerts.
+- Tennis momentum movement alerts.
+- Model-based opportunity scoring.
+- Risk controls for tiny-stake live mode.
+- Optional live betting only after strong evidence.
+
+Safety Rules:
+- Do not auto-bet in early versions.
+- Do not claim guaranteed profit.
+- Always track loss and drawdown.
+- Require a minimum sample size before trusting a signal.
+- Separate backtesting, paper trading, and live mode.
+- If live mode is ever added:
+  - Use tiny stakes.
+  - Add daily loss limits.
+  - Add maximum exposure limits.
+  - Add manual confirmation at first.
+
+Long-Term Vision:
+Exchange Radar becomes a market intelligence lab for Betfair Exchange.
+
+It watches markets, finds unusual movements, records what happened, and slowly learns which patterns are worth attention.
+
+The goal is not to guess winners.
+
+The goal is to identify situations where market prices may be temporarily inefficient or where price movement suggests useful information.
+
+First Build Target:
+Build the v1 scanner and dashboard.
+
+Acceptance Criteria for v1:
+- Can authenticate with Betfair API.
+- Can fetch upcoming horse racing markets.
+- Can save market and runner data.
+- Can save odds snapshots.
+- Can calculate odds movement.
+- Can display biggest movers in a Flask dashboard.
+- Can trigger at least one steam alert rule.
+- Can send a Telegram alert.
+- Can create a paper trade from an alert.
+
+Project Rule:
+Data first. Alerts second. Paper trading third. Intelligence later. Real betting last, if ever.
+"""
+
+path = Path("/mnt/data/exchange-radar-project-brief.txt")
+path.write_text(content, encoding="utf-8")
+
+path.as_posix()
+

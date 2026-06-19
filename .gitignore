@@ -1,0 +1,46 @@
+# Local secrets and environment files.
+.env
+.env.*
+!.env.example
+*.local
+*.secret
+*.secrets
+secrets/
+credentials/
+
+# Python runtime and tooling.
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local editor and OS metadata.
+.DS_Store
+.idea/
+.vscode/
+
+# Local runtime data and generated artifacts.
+instance/
+data/
+historical_data/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql
+
+# Private keys and certificates.
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx

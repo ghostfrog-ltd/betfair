@@ -1,0 +1,1 @@
+"""Inspection alert pipeline."""

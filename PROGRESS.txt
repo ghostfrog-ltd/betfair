@@ -1,0 +1,97 @@
+STATUS: Reliability Stack initialized for Exchange Radar.
+DATE: 2026-05-28
+
+Current phase:
+- Project brief captured in start.txt.
+- Blueprint structure inspected from ghostfrog-ltd/agentic-blueprint.
+- Local steering files created for a read-only Betfair scanner, alerts, dashboard, and paper-trading MVP.
+- Local PostgreSQL database `exchange_radar` created.
+- Initial Flask/Postgres skeleton was added, then retired in favor of packaged FastAPI/LangGraph structure.
+- Python virtual environment created and dependencies installed.
+- Database schema initialized and verified via `/healthz`.
+- Long-term direction clarified: controlled real-money betting may be a future phase after data collection, paper-trading proof, and safety-gate approval.
+- Betfair delayed app key tested successfully: login, event types, horse-racing market catalogue, and market book reads all worked.
+- Betfair read-only collector implemented.
+- First real collection succeeded: markets, runners, and odds snapshots are now stored in PostgreSQL.
+- Background collector start/stop scripts added.
+- Continuous collector started in a normal Terminal window after macOS blocked launchd from reading the virtualenv on `/Volumes/Bob`.
+- Current collection cadence is 60 seconds.
+- Added host-runtime LaunchAgent installer so unattended collection can run from `$HOME/.exchange-radar` instead of a visible Terminal window.
+- Host collector installed and verified under launchd. It is running as `com.ghostfrog.exchange-radar.collector` every 60 seconds.
+- Snapshot count verified at 5,045 after repeated host collector ticks.
+- New architecture constraints recorded: Python, LangGraph pipelines, Pydantic data models, FastAPI for data APIs, docstrings/comments, root documentation, and subpackage application layout.
+- Target package folders scaffolded under `exchange_radar/`.
+- Collector migrated out of root modules into `exchange_radar/providers/betfair` and `exchange_radar/pipelines/collection`.
+- Root Python files reduced to thin `main.py` entrypoint only.
+- Host collector reinstalled and verified using the migrated package collector. Latest verified service PID: 99149.
+- Dashboard removed as MVP direction. Slack is now the primary human-facing operating surface.
+- Added `SLACK.md` and Slack service boundary placeholder.
+- Slack webhook tested successfully.
+- Packaged `python main.py slack-test` command added and verified.
+- Added first operational Slack loop: immediate movement alerts, hourly collector health summaries, and daily paper-trading summaries.
+- Host collector reinstalled with post-collection Slack workflows. Verified collector is running as launchd PID 4921.
+- First `detect-once` sent 2 due summaries and created 0 signal alerts at current thresholds.
+- Provisional future betting risk envelope recorded: 10 active slots, 10 currency units exposure per slot, 100 total active exposure.
+- Paper trading now simulates the same slot/exposure envelope.
+- Risk slots are now bankroll-aware: effective slots shrink as settled paper P/L reduces available bankroll.
+- Host collector redeployed with bankroll-aware risk logic and verified running as launchd PID 8072.
+- Fixed Postgres JSON typing issue in paper-trade block logging.
+- Strategy architecture decision recorded: strategies must shadow-trade first, then pass through a fitness gate before any future execution candidacy.
+- Strategy, strategy-shadowing, and fitness package folders scaffolded.
+- Added `shadow_decisions` persistence table.
+- Added first V1 shadow strategies: `steam_follow`, `drift_lay`, and `volume_confirmed_momentum`.
+- Post-collection workflow now persists shadow strategy decisions before Slack alerting.
+- Added `volume_spike_back_baseline` so the fitness layer has a naive benchmark strategy to beat.
+- Host collector redeployed with shadow strategy persistence and verified running as launchd PID 13194.
+- Shadow strategy decisions are now being recorded; latest verified count: 23 for `volume_spike_back_baseline:v1`.
+- Hourly Slack collector health summary now includes shadow strategy decision counts, last-hour activity, and a fitness status note.
+- Added LangGraph paper-trade settlement pipeline for simulated paper trades and shadow decisions.
+- Added LangGraph strategy fitness scoring pipeline backed by `strategy_fitness_scores`.
+- Collector post-workflow now runs settlement every tick and fitness scoring when new simulated records settle.
+- Hourly Slack collector health summary will show latest persisted fitness scores when available.
+- Settlement verified against read-only Betfair market books: first manual pass settled 10 paper trades and 19 shadow decisions.
+- Fitness verified: latest score for `volume_spike_back_baseline:v1` is sample 27, simulated P/L 160.00, score 0.197000, approved false.
+- Host collector redeployed with settlement/fitness workflows and verified running as launchd PID 16968.
+- Human-facing movement alerts now default to `STEAM` only.
+- `DRIFT` and `VOLUME_SPIKE` still feed detection and shadow strategy evaluation, but no longer create Slack alerts or alert-driven paper trades by default.
+- Host collector redeployed with the alert filter and verified running as launchd PID 29105.
+- Post-restart logs show signals and shadow decisions continuing with 0 alerts created.
+- Human-facing movement alerts now default to no enabled signal types.
+- `STEAM`, `DRIFT`, and `VOLUME_SPIKE` continue through detection and shadow strategy evaluation but no longer create Slack alerts or alert-driven paper trades by default.
+- Host collector redeployed with all movement alerts muted and verified running as launchd PID 38741.
+- Post-restart logs show signals and shadow decisions continuing with 0 alerts created.
+- Fixed collection failure bookkeeping so Betfair/API failures mark the pre-created scan run as `failed` instead of leaving stale `running` rows.
+- Closed 35 stale `running` scan rows from the previous bookkeeping bug and redeployed the host collector. Latest verified service PID: 21122.
+- Post-fix verification shows 0 stale running scan rows and latest scan runs succeeding with 966-969 snapshots per tick.
+- Added first Betfair Historical Data importer for downloaded stream files/archives, plus `HISTORICAL_DATA.md` and `python main.py import-historical`.
+- Historical importer currently loads market definitions, runners, runner price changes, volume, stream timestamps, and seconds-to-start into existing research tables.
+- Moved `horse-jan-may-2026-data.tar` into ignored `historical_data/` storage and imported the full BASIC archive.
+- Historical import processed 117,209 market files, imported 31,576 horse-racing WIN markets, 309,575 runners, and wrote 8,502,853 historical odds snapshots.
+- Post-import database verification shows 32,141 total markets, 315,369 runners, and 10,334,993 odds snapshots. Historical snapshot range is 2025-12-11 to 2026-05-25.
+- Added deduped Slack alerts for newly settled simulated paper-trade and shadow-strategy outcomes.
+- Simulated outcome alerts were enabled from 2026-05-30 10:38:36+01:00 without backfilling older settled outcomes. Host collector redeployed and verified running as launchd PID 48385.
+- Replaced noisy per-outcome Slack alerts with one hourly simulated outcome digest covering settled count, W/L/V split, strategy P/L, and open simulated positions.
+- Host collector redeployed with hourly outcome digests and verified running as launchd PID 18374. Latest post-workflow log shows `outcome digests` instead of per-outcome alerts.
+- Added `historical_runner_results` persistence and imported 311,137 historical runner results from the BASIC archive.
+- Added `python main.py replay-historical` for replaying imported historical snapshots through enabled shadow strategies.
+- Replay adapts to BASIC data by using `last_traded_price` and bypassing the live liquidity floor, so results are useful for price-movement triage but not volume/liquidity validation.
+- Added shadow-only steam variants: `steam_follow_mid_window:v1` and `steam_follow_mid_odds_6_10:v1`.
+- Large replay sample (`--max-signals 1000000`) shows broad `steam_follow:v1` losing, `steam_follow_mid_window:v1` slightly losing, and `steam_follow_mid_odds_6_10:v1` barely positive overall: 5,135 decisions, P/L +342.00, ROE +0.7%.
+- Month splits show `steam_follow_mid_odds_6_10:v1` was negative in January but positive from February through May, so it remains shadow-only evidence, not an execution candidate.
+- Host collector redeployed with new shadow variants and verified running as launchd PID 33504.
+- Historical replay now reports average closing-line value and strategy-level splits by month, odds band, and time-to-start.
+- A 50,000-signal replay completed successfully after the CLV update. The narrow `steam_follow_mid_odds_6_10:v1` sample was positive on P/L (+572.00, ROE +22.2%) with slightly positive average CLV (+0.14%), but this capped replay mostly covers January and does not override the larger month-split caution.
+- Added reusable replay/live diagnostics for simulated strategy evidence. Reports now break performance down by meeting, inferred race type, inferred market type, time-to-off bucket, odds band, runner count, and liquidity/volume band where data exists.
+- Diagnostic buckets report sample size, W/L/V, simulated P/L, win rate, average return on exposure, max drawdown, worst consecutive loss cluster, and distinct settled markets/runners used.
+- Added `python main.py compare-live-strategies`, defaulting to `steam_follow_mid_odds_6_10:v1` versus the broader `steam_follow:v1` baseline using only live out-of-sample settled `shadow_decisions`.
+- Live comparison verified over the target overlap window from 2026-05-31 13:58:55+01:00 to latest. It read 14,384 settled persisted decisions: target sample 606, P/L -1,378.00, win 10.5%, average return -22.7%, max drawdown 2,558.00; broader `steam_follow:v1` sample 13,778, P/L -6,504.50, win 15.8%, average return -4.7%.
+- The live diagnostic shape is not universally flat: the narrow strategy is still negative overall, but its 2,000-9,999 liquidity/volume bucket was positive in the current live sample (119 decisions, P/L +350.00, average return +29.4%), while 10,000+ volume was strongly negative (457 decisions, P/L -1,580.00, average return -34.6%). This is evidence to investigate, not a parameter change or execution candidate.
+- A narrow historical replay smoke check (`2026-05-25T07:00:00+01:00` to `2026-05-25T07:01:00+01:00`) verified the enriched replay sections, including meeting, race type, market type, runner count, and volume. A broad unbounded replay diagnostics sample was interrupted because scanning the full snapshot table is slow; prefer date-bounded replay diagnostics until a reviewed diagnostics index is added.
+- Added `python main.py validate-pocket` for anti-overfit validation of diagnostic pockets. The default report validates `steam_follow_mid_odds_6_10:v1` in the 2,000-9,999 liquidity/volume band against sample size, concentration, first-half/second-half stability, weekly stability, top market/runner contributors, and comparison controls.
+- Pocket validation result: the 2,000-9,999 pocket remains simulated-profitable in the live persisted sample (119 decisions, P/L +350.00, win 17.6%, average return +29.4%), but it is not robust enough to act on. The report marks it `diagnostic only` because sample size is below 300 and `fragile` because the top market contributes 78.3% of net pocket profit; top 3 markets contribute 182.3% because losses elsewhere offset those gains.
+- Profit-shape evidence suggests cluster risk: gross profit +1,330.00 from 21 winning decisions versus gross loss -980.00 from 98 losing decisions; only 9 profitable markets versus 32 losing markets. The largest positive contributors were a small number of markets/runners, including Leopardstown 1m1f Hcap on 2026-06-11 (+274.00) and Canterbury R7 1100m Hcap on 2026-06-08 (+196.00).
+- Temporal evidence is mixed rather than failed: both halves were positive (first half +54.00, second half +296.00), and three of four weekly buckets were positive, but weekly/date splits show several complete losing days and one losing week. This reduces the "single week only" concern but does not overcome small sample and concentration risk.
+- Comparison controls: the same strategy outside the 2,000-9,999 band remains strongly negative (487 decisions, P/L -1,728.00, average return -35.5%); broader `steam_follow:v1` inside the same band is positive but weaker by average return (3,149 decisions, P/L +1,951.00, average return +6.2%). No persisted random/no-signal baseline is currently available.
+
+Next likely step:
+- Keep the pocket as evidence only. Next, add or import a random/no-signal shadow baseline and run date-bounded replay diagnostics around the top positive and negative market clusters. Do not optimise parameters, unmute alerts, enable paper trading, or approve any strategy yet.
